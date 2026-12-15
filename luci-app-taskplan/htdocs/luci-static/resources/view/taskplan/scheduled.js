@@ -5,10 +5,12 @@
 'require uci';
 'require rpc';
 
-var callExec = rpc.declare({
-    object: 'luci',
-    method: 'exec',
-    params: ['command'],
+/* FIX: 旧版使用 object:'luci', method:'exec'（luci.exec），
+   该 ubus 方法在新版 LuCI（23.05+/24.10+/master、ImmortalWrt）中已被移除，
+   调用会静默失败或被 ACL 拒绝。改用本插件自带的 rpcd 对象 luci.taskplan 的 start 方法。 */
+var callStart = rpc.declare({
+    object: 'luci.taskplan',
+    method: 'start',
     expect: { result: 0 }
 });
 
@@ -100,8 +102,13 @@ return view.extend({
 
         m.apply_on_parse = true;
         m.on_after_apply = function() {
-            return callExec('/etc/init.d/taskplan start').then(function() {
+            return callStart().then(function(res) {
+                if (res && res.result !== 0)
+                    throw new Error(res.message || _('taskplan start failed'));
                 ui.addNotification(null, E('p', {}, _('Tasks updated')));
+            }, function(err) {
+                ui.addNotification(null, E('p', { 'class': 'alert-message' },
+                    _('Failed to apply: ') + (err && err.message ? err.message : String(err))));
             });
         };
 
