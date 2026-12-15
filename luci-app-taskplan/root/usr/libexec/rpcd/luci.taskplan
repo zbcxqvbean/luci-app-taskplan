@@ -8,44 +8,12 @@ LOG_FILE="/etc/taskplan/taskplan.log"
 CONFIG_FILE="/etc/config/taskplan"
 CRON_FILE="/etc/crontabs/root"
 
-# 主函数 - 处理所有RPC调用
-main() {
-    local method
-    
-    # 读取输入
-    json_load "$1"
-    json_get_var method method
-    
-    case "$method" in
-        status)
-            status
-            ;;
-        list)
-            list
-            ;;
-        task_list)
-            task_list
-            ;;
-        start)
-            start_service
-            ;;
-        stop)
-            stop_service
-            ;;
-        restart)
-            restart_service
-            ;;
-        reload)
-            reload_service
-            ;;
-        *)
-            json_init
-            json_add_int "error" 1
-            json_add_string "message" "Unknown method: $method"
-            json_dump
-            ;;
-    esac
-}
+# FIX: rpcd 脚本必须实现标准调用协议：
+#   <script> list                 -> 输出方法签名 JSON
+#   <script> call <method> <json> -> 执行指定方法
+# 原实现把 rpcd 传入的 "list"/"call" 当成 JSON 用 json_load 解析，
+# 导致 rpcd 注册对象时无法获取方法列表，luci.taskplan 永远注册失败。
+# 这里改为标准协议入口。
 
 # 获取服务状态
 status() {
@@ -201,5 +169,40 @@ reload_service() {
     json_dump
 }
 
-# 执行主函数
-main "$@"
+# rpcd 标准协议入口
+case "$1" in
+    list)
+        json_init
+        json_add_object "status"; json_close_object
+        json_add_object "list"; json_close_object
+        json_add_object "task_list"; json_close_object
+        json_add_object "start"; json_close_object
+        json_add_object "stop"; json_close_object
+        json_add_object "restart"; json_close_object
+        json_add_object "reload"; json_close_object
+        json_dump
+        ;;
+    call)
+        case "$2" in
+            status)  status ;;
+            list)    list ;;
+            task_list) task_list ;;
+            start)   start_service ;;
+            stop)    stop_service ;;
+            restart) restart_service ;;
+            reload)  reload_service ;;
+            *)
+                json_init
+                json_add_int "error" 1
+                json_add_string "message" "Unknown method: $2"
+                json_dump
+                ;;
+        esac
+        ;;
+    *)
+        json_init
+        json_add_int "error" 1
+        json_add_string "message" "Invalid invocation: $1"
+        json_dump
+        ;;
+esac
