@@ -8,10 +8,10 @@
 			"file": {
 				"/etc/taskplan/taskplan.log": [ "read" ],
 				"/etc/config/taskplan": [ "read" ],
-				"/etc/taskplan/taskplan.log": [ "read" ],
 				"/etc/taskplan/taskplancustomscript": [ "read" ],
 				"/etc/taskplan/taskplancustomscript2": [ "read" ]
-			}
+			},
+			"uci": [ "taskplan" ]
 		},
 		"write": {
 			"ubus": {
@@ -20,8 +20,10 @@
 			"file": {
 				"/etc/config/taskplan": [ "write" ],
 				"/etc/taskplan/taskplancustomscript": [ "write" ],
-				"/etc/taskplan/taskplancustomscript2": [ "write" ]
+				"/etc/taskplan/taskplancustomscript2": [ "write" ],
+				"/etc/taskplan/taskplan.log": [ "write" ]
 			},
+			"uci": [ "taskplan" ],
 			"execute": {
 				"/etc/init.d/taskplan": [ "start", "stop", "restart", "reload" ]
 			}
