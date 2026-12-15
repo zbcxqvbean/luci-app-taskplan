@@ -12,4 +12,7 @@ touch /etc/taskplan/taskplan.log
 chmod +x /usr/libexec/rpcd/luci.taskplan /etc/init.d/taskplan /etc/taskplan/taskplanrun /usr/bin/taskplanhandler
 rm -rf /tmp/luci-modulecache /tmp/luci-indexcache*
 
+# 首次安装后重启 rpcd，使 luci.taskplan ubus 对象立即注册
+/etc/init.d/rpcd restart >/dev/null 2>&1
+
 exit 0
