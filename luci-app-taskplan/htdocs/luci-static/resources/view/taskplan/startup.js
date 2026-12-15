@@ -5,10 +5,10 @@
 'require uci';
 'require rpc';
 
-var callExec = rpc.declare({
-    object: 'luci',
-    method: 'exec',
-    params: ['command'],
+/* FIX: 改用本插件自带的 rpcd 对象 luci.taskplan，避免依赖已移除的 luci.exec */
+var callStart = rpc.declare({
+    object: 'luci.taskplan',
+    method: 'start',
     expect: { result: 0 }
 });
 
@@ -77,8 +77,13 @@ return view.extend({
 
         m.apply_on_parse = true;
         m.on_after_apply = function() {
-            return callExec('/etc/init.d/taskplan start').then(function() {
+            return callStart().then(function(res) {
+                if (res && res.result !== 0)
+                    throw new Error(res.message || _('taskplan start failed'));
                 ui.addNotification(null, E('p', {}, _('Tasks updated')));
+            }, function(err) {
+                ui.addNotification(null, E('p', { 'class': 'alert-message' },
+                    _('Failed to apply: ') + (err && err.message ? err.message : String(err))));
             });
         };
 
