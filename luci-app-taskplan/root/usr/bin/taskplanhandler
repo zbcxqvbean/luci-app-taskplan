@@ -17,8 +17,8 @@ limit_log() {
     [ -n "$2" ] && sc=$2
     local count=$(grep -c "" $logf 2>/dev/null || echo 0)
     if [ $count -gt $sc ]; then
-        let count=count-$sc
-        sed -i "1,$count d" $logf 2>/dev/null
+        count=$((count - sc))
+        sed -i "1,${count}d" $logf 2>/dev/null
     fi
 }
 
