@@ -28,15 +28,19 @@ status() {
         running=1
     fi
     
+    # FIX(问题2): 统一去掉 `|| echo 0` 脏值模式；grep -c 无匹配时自身已输出 0
     # 统计cron任务
     if [ -f "$CRON_FILE" ]; then
-        cron_tasks=$(grep -c "taskplanhandler" "$CRON_FILE" 2>/dev/null || echo 0)
+        cron_tasks=$(grep -c "taskplanhandler" "$CRON_FILE" 2>/dev/null)
+        [ -z "$cron_tasks" ] && cron_tasks=0
     fi
     
-    # 统计配置
+    # 统计配置：只数 section 定义行（config stime / config ltime），才是真实任务数
     if [ -f "$CONFIG_FILE" ]; then
-        scheduled=$(grep -c "stime" "$CONFIG_FILE" 2>/dev/null || echo 0)
-        startup=$(grep -c "ltime" "$CONFIG_FILE" 2>/dev/null || echo 0)
+        scheduled=$(grep -c "^[[:space:]]*config[[:space:]]*stime" "$CONFIG_FILE" 2>/dev/null)
+        [ -z "$scheduled" ] && scheduled=0
+        startup=$(grep -c "^[[:space:]]*config[[:space:]]*ltime" "$CONFIG_FILE" 2>/dev/null)
+        [ -z "$startup" ] && startup=0
     fi
     
     # 获取日志最后50行
@@ -59,8 +63,10 @@ list() {
     local lsum=0
     
     if [ -f "$CONFIG_FILE" ]; then
-        ssum=$(grep -c "stime" "$CONFIG_FILE" 2>/dev/null || echo 0)
-        lsum=$(grep -c "ltime" "$CONFIG_FILE" 2>/dev/null || echo 0)
+        ssum=$(grep -c "^[[:space:]]*config[[:space:]]*stime" "$CONFIG_FILE" 2>/dev/null)
+        [ -z "$ssum" ] && ssum=0
+        lsum=$(grep -c "^[[:space:]]*config[[:space:]]*ltime" "$CONFIG_FILE" 2>/dev/null)
+        [ -z "$lsum" ] && lsum=0
     fi
     
     json_init
