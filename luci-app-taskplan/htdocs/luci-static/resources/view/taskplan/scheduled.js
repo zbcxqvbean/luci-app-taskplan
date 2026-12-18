@@ -102,18 +102,29 @@ return view.extend({
         minute.default = 0;
         minute.datatype = 'string';
 
-        m.apply_on_parse = true;
-        m.on_after_apply = function() {
-            return callStart().then(function(res) {
+        // FIX(根因): 原作者从旧版 Lua CBI 照搬了 apply_on_parse / on_after_apply，
+        // 但新版 LuCI 的 JS form.Map 完全没有这两个属性（form.js/cbi.js/ui.js 中出现 0 次），
+        // 因此保存配置后这段回调从未执行，/etc/init.d/taskplan start 从未被调用，
+        // crontab 也就永远不会生成。改用官方标准写法：监听 'uci-applied' 事件，
+        // 在 UCI 配置真正提交后触发 start（参考 luci-app-wifischedule / unbound）。
+        return m.render();
+    },
+
+    handleSaveApply: function(ev, mode) {
+        var Fn = L.bind(function() {
+            callStart().then(function(res) {
                 if (res && res.result !== 0)
-                    throw new Error(res.message || _('taskplan start failed'));
-                ui.addNotification(null, E('p', {}, _('Tasks updated')));
+                    ui.addNotification(null, E('p', { 'class': 'alert-message' },
+                        _('taskplan start failed: ') + (res.message || res.result)));
+                else
+                    ui.addNotification(null, E('p', {}, _('Tasks updated')));
             }, function(err) {
                 ui.addNotification(null, E('p', { 'class': 'alert-message' },
                     _('Failed to apply: ') + (err && err.message ? err.message : String(err))));
             });
-        };
-
-        return m.render();
+            document.removeEventListener('uci-applied', Fn);
+        });
+        document.addEventListener('uci-applied', Fn);
+        return this.super('handleSaveApply', [ev, mode]);
     }
 });
