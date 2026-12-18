@@ -15,8 +15,11 @@ limit_log() {
     [ ! -f "$logf" ] && return
     local sc=100
     [ -n "$2" ] && sc=$2
-    local count=$(grep -c "" $logf 2>/dev/null || echo 0)
-    if [ $count -gt $sc ]; then
+    # FIX(问题2): 去掉 `|| echo 0`。grep -c 无匹配时自身已输出 "0"，
+    # 追加 echo 0 会得到脏值 "0\n0"，$[ -gt ] 比较时报错。
+    local count=$(grep -c "" "$logf" 2>/dev/null)
+    [ -z "$count" ] && count=0
+    if [ "$count" -gt "$sc" ]; then
         count=$((count - sc))
         sed -i "1,${count}d" $logf 2>/dev/null
     fi
