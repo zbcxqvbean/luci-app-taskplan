@@ -76,14 +76,15 @@ return view.extend({
         delay.optional = false;
 
         // FIX(根因): apply_on_parse / on_after_apply 是旧版 Lua CBI 专有属性，
-        // 新版 LuCI JS form.Map 不支持，回调从未执行。改用官方 'uci-applied'
-        // 事件监听，在配置提交后触发 start（参考 luci-app-wifischedule / unbound）。
+        // 新版 LuCI JS form.Map 不支持，回调从未执行。覆盖 handleSave（"保存"与
+        // "保存并应用"都会走这里），保存完 UCI 后立即触发 start；uci show 能读到
+        // 未 commit 的暂存配置，无需 apply 即可生成 crontab。
         return m.render();
     },
 
-    handleSaveApply: function(ev, mode) {
-        var Fn = L.bind(function() {
-            callStart().then(function(res) {
+    handleSave: function(ev) {
+        return this.super('handleSave', [ev]).then(function() {
+            return callStart().then(function(res) {
                 if (res && res.result !== 0)
                     ui.addNotification(null, E('p', { 'class': 'alert-message' },
                         _('taskplan start failed: ') + (res.message || res.result)));
@@ -93,9 +94,6 @@ return view.extend({
                 ui.addNotification(null, E('p', { 'class': 'alert-message' },
                     _('Failed to apply: ') + (err && err.message ? err.message : String(err))));
             });
-            document.removeEventListener('uci-applied', Fn);
         });
-        document.addEventListener('uci-applied', Fn);
-        return this.super('handleSaveApply', [ev, mode]);
     }
 });
