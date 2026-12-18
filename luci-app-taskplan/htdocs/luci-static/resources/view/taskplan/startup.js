@@ -75,18 +75,27 @@ return view.extend({
         delay.default = 10;
         delay.optional = false;
 
-        m.apply_on_parse = true;
-        m.on_after_apply = function() {
-            return callStart().then(function(res) {
+        // FIX(根因): apply_on_parse / on_after_apply 是旧版 Lua CBI 专有属性，
+        // 新版 LuCI JS form.Map 不支持，回调从未执行。改用官方 'uci-applied'
+        // 事件监听，在配置提交后触发 start（参考 luci-app-wifischedule / unbound）。
+        return m.render();
+    },
+
+    handleSaveApply: function(ev, mode) {
+        var Fn = L.bind(function() {
+            callStart().then(function(res) {
                 if (res && res.result !== 0)
-                    throw new Error(res.message || _('taskplan start failed'));
-                ui.addNotification(null, E('p', {}, _('Tasks updated')));
+                    ui.addNotification(null, E('p', { 'class': 'alert-message' },
+                        _('taskplan start failed: ') + (res.message || res.result)));
+                else
+                    ui.addNotification(null, E('p', {}, _('Tasks updated')));
             }, function(err) {
                 ui.addNotification(null, E('p', { 'class': 'alert-message' },
                     _('Failed to apply: ') + (err && err.message ? err.message : String(err))));
             });
-        };
-
-        return m.render();
+            document.removeEventListener('uci-applied', Fn);
+        });
+        document.addEventListener('uci-applied', Fn);
+        return this.super('handleSaveApply', [ev, mode]);
     }
 });
