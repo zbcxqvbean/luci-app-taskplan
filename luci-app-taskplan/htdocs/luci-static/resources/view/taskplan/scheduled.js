@@ -70,7 +70,9 @@ return view.extend({
         stype.value(15, _('Scheduled Customscript2'));
         stype.default = 1;
 
-        var month = ss.option(form.Value, 'month', _('Month(0~11)'));
+        // FIX(问题5): cron 月字段为 1~12，原文案 0~11 会误导用户填 0（导致任务无效）
+        var month = ss.option(form.Value, 'month', _('Month(1~12)'));
+        month.description = _('1-12, or * for every month. Do not use 0 (cron month is 1-12).');
         month.rmempty = false;
         month.default = '*';
         month.datatype = 'string';
